@@ -1,12 +1,12 @@
 # WORLDS
 
-# [▶ PLAY WORLDS](https://alejack77.github.io/worlds-game/)
+# [▶ PLAY WORLDS](https://laszloprime.github.io/worlds-game/)
 
 **WORLDS** is a free, beginner-friendly pixel-art adventure you can play in your browser — including on an iPad in Safari. No download. No account. Tap the link and play.
 
 Explore **Leafy Green World**, hop into the **Multiverse of Chaos**, and meet a jungle full of derpy **Glubbbs** who just want to say *hai am glubbbb*. Talk, wander, and take on creepy-cute bosses. Gore-free and made to be easy to pick up.
 
-[**Play now → https://alejack77.github.io/worlds-game/**](https://alejack77.github.io/worlds-game/)
+[**Play now → https://laszloprime.github.io/worlds-game/**](https://laszloprime.github.io/worlds-game/)
 
 ![WORLDS – a pixel adventure game](promo/worlds_promo_v1.png)
 
@@ -20,7 +20,7 @@ Explore **Leafy Green World**, hop into the **Multiverse of Chaos**, and meet a 
 
 ## Play on an iPad (Safari)
 
-1. Open [https://alejack77.github.io/worlds-game/](https://alejack77.github.io/worlds-game/) in **Safari** (not in another app's in-app browser).
+1. Open [https://laszloprime.github.io/worlds-game/](https://laszloprime.github.io/worlds-game/) in **Safari** (not in another app's in-app browser).
 2. Tap the **Share** button (the square with an arrow pointing up).
 3. Tap **Add to Home Screen**, then **Add**.
 
@@ -32,5 +32,5 @@ A single-player 2D pixel-art RPG in the cozy-creepy style of games like Undertal
 
 ## Links
 
-- **Play:** https://alejack77.github.io/worlds-game/
-- **Source:** https://github.com/alejack77/worlds-game
+- **Play:** https://laszloprime.github.io/worlds-game/
+- **Source:** https://github.com/laszloprime/worlds-game

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://alejack77.github.io/worlds-game/sitemap.xml
+Sitemap: https://laszloprime.github.io/worlds-game/sitemap.xml
