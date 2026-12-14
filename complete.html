@@ -34734,51 +34734,12 @@ window.__SB142={id:ID,flag:FLAG,phases:NPH,odds:ODDS,force:null,PH,items,pct:pct
   };
 })();
 
-// ======================= v143: VOID HAS NO HAIR =======================
-// Alejandro: Void has no hair. Void stays tall and slim, all black with a rainbow outline, small rainbow tic-tac eyes, no mouth,
-// bow tie, cape, dragon wings, no antennas or horns. Only the hair is removed.
-// Every Void in the game (the Chapter 2 TV ending, the Void boss fights, the Void / Galamety meeting, close-ups) is drawn by
-// drawVoidV72 in mc/voidgfx72.js, which adds the v97 hair (black spikes with a rainbow edge) right after the rounded head.
-// That file is left as it is: while a Void is being drawn, this module skips exactly the hair's pixels (its 85 black hair pixels,
-// then their rainbow outer edge), so the hairless head with its rainbow outline shows. Nothing else Void draws is touched.
-(function(){
-  if(typeof CanvasRenderingContext2D==='undefined') return;
-  const P=CanvasRenderingContext2D.prototype;
-  const BODY='#08080e';
-  const oFill=P.fill, oRect=P.fillRect, oBegin=P.beginPath, oMove=P.moveTo, oLine=P.lineTo;
-  let depth=0, path=null, phase=0, hairN=0, ctx=null;
-  P.beginPath=function(){ if(depth&&this===ctx) path=[]; return oBegin.call(this); };
-  P.moveTo=function(x,y){ if(depth&&this===ctx&&path) path.push(1); return oMove.call(this,x,y); };
-  P.lineTo=function(x,y){ if(depth&&this===ctx&&path) path.push(1); return oLine.call(this,x,y); };
-  P.fill=function(){
-    if(depth&&this===ctx&&phase===0&&path&&path.length===6&&String(this.fillStyle).toLowerCase()===BODY) phase=1; // the rounded head
-    if(depth&&this===ctx) path=null;
-    return oFill.apply(this,Array.from(arguments));
-  };
-  P.fillRect=function(x,y,w,h){
-    if(depth&&this===ctx&&phase){
-      const black=String(this.fillStyle).toLowerCase()===BODY;
-      if(phase===1){ if(black){ phase=2; hairN=1; return; } }          // hair: 85 black pixels
-      else if(phase===2){ if(black){ hairN++; return; } phase=3; return; } // then the hair's rainbow edge
-      else if(phase===3){ if(!black) return; phase=0; }                  // arms start with a black pixel: hair is over
-    }
-    return oRect.call(this,x,y,w,h);
-  };
-  function wrap(fn){ if(typeof fn!=='function'||fn.__nohair143) return fn; const w=function(){ const prev=depth, pc=ctx, pp=phase;
-      depth=prev+1; if(!prev){ ctx=g; phase=0; path=null; }
-      try{ return fn.apply(this,arguments); } finally { depth=prev; if(!prev){ ctx=pc; phase=0; path=null; } else phase=pp; } };
-    w.__nohair143=true; const src=fn.toString(); w.toString=()=>src; return w; } // keep the original source text (old source-check tests read it)
-  try{ if(typeof drawVoidV72==='function'){ const w=wrap(drawVoidV72); window.drawVoidV72=w; if(window.__VOID72) __VOID72.draw=w; } }catch(e){}
-  try{ if(window.__VOID72){ for(const k of ['drawCloseup','drawBeside','drawMeet']) if(typeof __VOID72[k]==='function') __VOID72[k]=wrap(__VOID72[k]); } }catch(e){}
-  window.__VOID143={installed:true};
-})();
-
 window.__G={encounter:(id,lv)=>{ ENC={t:0.05,cfg:pickEnemy(owPool(),lv||1,id)}; },setEnc:v=>{ENC_ON=v;},get ENC(){return ENC},get encSteps(){return encSteps},setSteps:v=>{encSteps=v;encGrace=0;},DUNS,dunDone,leavesGot,BOSSES,ULT_LEAFY,TIERS,
   enterDun:i=>{ LEAFY.questGiven=true; enterDungeon(i); dialog=null; },solve:()=>{ const st=RS(); st.blocks=st.plates.map(p=>p.slice()); st.solved=true; RCACHE=null; },
   giveLeaves:n=>{ for(let i=0;i<8;i++){ leavesGot[i]=i<n; dunDone[i]=i<n; if(i<n&&!P.keys.includes('leaf'+i)) P.keys.push('leaf'+i); } stones=n; dun1Done=n>0; LEAFY.questGiven=true; },DR:()=>DR(),bossBattle:c=>startBattle(c,{boss:true}),areaNpcs:()=>areaNpcs(),gbGapCheck:n=>gbGapCheck(n),gbVolley:(k,p)=>gbVolley(k,p,[140,104,120,86]),startReveal:()=>startReveal(),get REV(){return REV},BIG_PAPER,FINAL_A,get bpBeaten(){return bpBeaten},get glubbbossBeaten(){return glubbbossBeaten},setGboss:v=>{glubbbossBeaten=v},get leafyToFactory(){return leafyToFactory},setLTF:v=>{leafyToFactory=v},get PEND_SAY(){return PEND_SAY},saveGame:()=>saveGame(),readSlot:i=>readSlot(i),get SLOT(){return SLOT},get FS(){return FS},get PLAYT(){return PLAYT},snapState:()=>snapState(),openFiles:()=>openFiles(),RARE_P,setRare:p=>{RARE_P_OVR=p},LEAFY,invGroups:()=>invGroups(),setArea:k=>setArea(k),goArea:(k,sd)=>goArea(k,sd),get curA(){return curA},AREAS,AREA_NPCS,get hasFrostDrawing(){return hasFrostDrawing},blocked:(x,y)=>blocked(x,y),TP_SEEN,TP_PADS,PUZ,AREA_NAMES,openTP:()=>openTP(),teleportTo:k=>teleportTo(k),get slide(){return D&&D.slide},dunWave:(p,l)=>dunWave(p,l),tryPush:(bx,by,dx,dy)=>{ D.push=1; tryPush([bx,by],dx,dy,0); },AREAS,get MW(){return MW},get cam(){return cam},get AREA_BANNER(){return AREA_BANNER},exitDun:()=>exitDungeon(),ulFight:()=>{ startBattle(ULT_LEAFY,null); },get ulCP(){return ulCP},giveMap:()=>{ hasGlubbbMap=true; if(!P.keys.includes('gmap')) P.keys.push('gmap'); },giveFrost:()=>{ hasFrostDrawing=true; if(!P.keys.includes('fdraw')) P.keys.push('fdraw'); },get CP(){return CP},setCPraw:c=>{CP=c;},DUN_CPS,SHOP_DEFS,CHARMS,GLUBBB_ITEMS,hasAllGlubbb:()=>hasAllGlubbb(),get CUR_SHOP(){return CUR_SHOP},respawnCP:()=>respawnCP(),die:()=>{ state='gameover'; T=0; },get WS(){return WS},unlockMC,mcUnlocked,get FIN(){return FIN},betrayal,get endLeaf(){return endLeaf},
   get hasGlubbbMap(){return hasGlubbbMap},GLUBBB,get MENU(){return MENU},SHOP,SHOPKEEP,FLOWER,ITEMS,testAttack:(id,atk)=>{ const cfg=id==='ultleafy'?ULT_LEAFY:id==='bigpaper'?BIG_PAPER:BOSSES[id]||MC_BOSS[id]||ENEMIES.find(e=>e.id===id); startBattle(cfg,null); startDodge(); B.atk=atk; B.box=B.target.slice(); return !!PATTERNS[atk]; },get D(){return D},get stones(){return stones},get dun1Done(){return dun1Done},ENT,enterRoom:(i,f)=>enterRoom(i,f),get endKind(){return endKind},get state(){return state},P,get B(){return B},get enemies(){return enemies},LEAFY,get dialog(){return dialog}};
 
-const GAME_BUILD='5b4e2de855c3475b';
+const GAME_BUILD='38d9360d35c853dd';
 function updSaveAll(){ try{ if(typeof MCS!=='undefined'&&MCS&&typeof mcSave==='function') mcSave(); }catch(e){}
   try{ if(typeof saveGame==='function'&&typeof state==='string'&&state!=='mc'&&state!=='mcmenu') saveGame(); }catch(e){} }
 function updSafe(){ try{ const s=typeof state==='string'?state:''; return !s||s==='title'||s==='worlds'||s==='files'||s==='download'||s==='mcmenu'; }catch(e){ return true; } }
