@@ -35572,12 +35572,172 @@ window.__CH12_AFTERCRED=null;
 window.__S12={CODE,feed,unlock,openPad,closePad,startSecret,state:()=>({unlocked:S12.unlocked,buf:S12.buf.length,pad:!!S12.pad,cine:!!S12.cine,done:!!S12.done,btn:S12.btn&&S12.btn.style.display}),coreBreakCut,reset:()=>{ S12.unlocked=false; S12.buf=[]; try{ localStorage.removeItem(KEY); }catch(e){} }};
 })();
 
+
+// ======================= v149: TREADMILL MODE (low-lag, opt-in) + offline update-check quiet =======================
+// Laszlo plays WORLDS while walking on a treadmill: the treadmill browser is slow / laggy.
+// TREADMILL MODE is OFF by default (normal play unchanged) and saved in localStorage.
+// ON: lighter rendering (1x canvas resolution, no screen shake), bigger touch buttons, instant touch,
+// enemy bullets a bit slower, slightly smaller bullet hitboxes (dodge forgiveness), longer mercy after a hit.
+(function(){
+  const KEY='worlds_treadmill_v1';
+  let on=false;
+  try{ on=localStorage.getItem(KEY)==='1'; }catch(e){}
+  const BULLET_SLOW=0.8, HITBOX_SHRINK=1, MERCY=1.35;
+  window.TREADMILL_ON=on;
+
+  // ---- lighter rendering: draw at 1x instead of the device pixel ratio (phones are often 2x-3x) ----
+  const REAL_DPR=(function(){ try{ return window.devicePixelRatio||1; }catch(e){ return 1; } })();
+  let dprHooked=false;
+  try{
+    Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){ return on?1:REAL_DPR; }});
+    dprHooked=(window.devicePixelRatio===(on?1:REAL_DPR));
+  }catch(e){ dprHooked=false; }
+
+  const css=document.createElement('style');
+  css.id='tm149css';
+  css.textContent=[
+    'html,body,canvas,button,#pad,#pad .b,#fsb,#tm149btn,#upd{touch-action:none;-ms-touch-action:none}',
+    'html.tm149 #pad .b{border-width:3px;border-color:rgba(255,255,255,.7);background:rgba(255,255,255,.2)}',
+    'html.tm149 #joyb{border-width:4px}',
+    '#tm149btn{position:fixed;z-index:9998;display:none;align-items:center;justify-content:center;min-width:150px;height:40px;padding:0 12px;',
+    'font:bold 15px monospace;letter-spacing:1px;color:#cfe;background:rgba(0,20,30,.72);border:2px solid #6ad0ff;border-radius:10px;',
+    'user-select:none;-webkit-user-select:none;cursor:pointer;box-sizing:border-box;touch-action:none}',
+    '#tm149btn.on{color:#111;background:#7dffb0;border-color:#d8ffe8}',
+    'html.tm149 #tm149btn{min-width:190px;height:52px;font-size:18px}'
+  ].join('\n');
+  (document.head||document.documentElement).appendChild(css);
+
+  const btn=document.createElement('div');
+  btn.id='tm149btn'; btn.setAttribute('role','button');
+  document.body.appendChild(btn);
+
+  function label(){ btn.textContent='TREADMILL: '+(on?'ON':'OFF'); btn.classList.toggle('on',on); }
+  function apply(){
+    window.TREADMILL_ON=on;
+    document.documentElement.classList.toggle('tm149',on);
+    label();
+    try{ if(typeof resize==='function') resize(); }catch(e){}
+  }
+  function setOn(v){
+    on=!!v;
+    try{ localStorage.setItem(KEY,on?'1':'0'); }catch(e){}
+    apply();
+  }
+  function toggle(){ setOn(!on); try{ if(typeof SFX!=='undefined'&&SFX&&SFX.sel) SFX.sel(); }catch(e){} }
+
+  const stop=e=>{ e.preventDefault(); e.stopPropagation(); };
+  btn.addEventListener('pointerdown',e=>{ stop(e); toggle(); });
+  btn.addEventListener('touchstart',e=>{ e.stopPropagation(); },{passive:true});
+  btn.addEventListener('click',e=>{ e.stopPropagation(); });
+
+  // where the toggle shows: title screen, world / file / chapter menus, and the ITEMS (pause) menu
+  function wantShow(){
+    try{
+      const s=typeof state==='string'?state:'';
+      if(s==='title'||s==='worlds'||s==='files'||s==='mcmenu') return true;
+      if(typeof MENU!=='undefined'&&MENU&&MENU.kind==='inv') return true;
+    }catch(e){}
+    return false;
+  }
+  function place(){
+    const show=wantShow();
+    btn.style.display=show?'flex':'none';
+    if(!show) return;
+    const s=state;
+    // keep clear of the fullscreen button, DOWNLOAD (top right) and the secret ? (bottom right)
+    if(s==='title'||s==='worlds'||s==='files'||s==='mcmenu'){ btn.style.left='10px'; btn.style.top='10px'; btn.style.bottom='auto'; btn.style.right='auto'; }
+    else { btn.style.left='50%'; btn.style.bottom='8px'; btn.style.top='auto'; btn.style.right='auto'; btn.style.transform='translateX(-50%)'; }
+    if(s==='title'||s==='worlds'||s==='files'||s==='mcmenu') btn.style.transform='none';
+  }
+  setInterval(place,200);
+
+  // bigger touch buttons while walking
+  if(typeof resize==='function'){
+    const _rs=resize;
+    resize=function(){
+      const r=_rs.apply(this,arguments);
+      if(on){
+        try{
+          document.querySelectorAll('#pad .b').forEach(el=>{
+            const w=parseFloat(el.style.width), h=parseFloat(el.style.height);
+            if(!(w>0&&h>0)) return;
+            const k=1.3, nw=Math.round(w*k), nh=Math.round(h*k);
+            const l=parseFloat(el.style.left), t=parseFloat(el.style.top);
+            el.style.width=nw+'px'; el.style.height=nh+'px';
+            if(!isNaN(l)) el.style.left=Math.round(l-(nw-w)/2)+'px';
+            if(!isNaN(t)) el.style.top=Math.round(t-(nh-h)/2)+'px';
+            el.style.fontSize=Math.round(nh*0.3)+'px';
+          });
+          const jb=document.getElementById('joyb'), jk=document.getElementById('joyk');
+          if(jb){ jb.style.width='164px'; jb.style.height='164px'; jb.style.margin='-82px 0 0 -82px'; }
+          if(jk){ jk.style.width='72px'; jk.style.height='72px'; jk.style.margin='-36px 0 0 -36px'; }
+        }catch(e){}
+      } else {
+        try{
+          const jb=document.getElementById('joyb'), jk=document.getElementById('joyk');
+          if(jb&&jb.style.width==='164px'){ jb.style.width=''; jb.style.height=''; jb.style.margin=''; }
+          if(jk&&jk.style.width==='72px'){ jk.style.width=''; jk.style.height=''; jk.style.margin=''; }
+        }catch(e){}
+      }
+      return r;
+    };
+  }
+
+  // slower enemy bullets / attack timing (same trick the difficulty setting uses: scale the dodge clock)
+  if(typeof diffEd==='function'){
+    const _de=diffEd;
+    diffEd=function(b,dt){ const v=_de(b,dt); return on? v*BULLET_SLOW : v; };
+  }
+
+  // dodge forgiveness: slightly smaller bullet hitboxes while checking hits
+  if(typeof updateBullets==='function'){
+    const _ub=updateBullets;
+    updateBullets=function(dt,bx){
+      if(!on||!B||!B.bul) return _ub(dt,bx);
+      const saved=[];
+      for(const u of B.bul){ if(u&&typeof u.r==='number'){ saved.push([u,u.r]); u.r=u.r-HITBOX_SHRINK; } }
+      try{ return _ub(dt,bx); }
+      finally{ for(const p of saved) p[0].r=p[1]; }
+    };
+  }
+
+  // longer mercy invulnerability after a hit
+  if(typeof hurt==='function'){
+    const _h=hurt;
+    hurt=function(){
+      const r=_h.apply(this,arguments);
+      try{ if(on&&B&&B.inv>0) B.inv=B.inv*MERCY; }catch(e){}
+      return r;
+    };
+  }
+  if(typeof ulHurt==='function'){
+    const _uh=ulHurt;
+    ulHurt=function(){
+      const r=_uh.apply(this,arguments);
+      try{ if(on&&B&&B.inv>0) B.inv=B.inv*MERCY; }catch(e){}
+      return r;
+    };
+  }
+
+  // no screen shake
+  if(typeof drawBattle==='function'){
+    const _db=drawBattle;
+    drawBattle=function(){
+      if(on&&B&&B.shake){ const s=B.shake; B.shake=0; try{ return _db.apply(this,arguments); } finally{ B.shake=s; } }
+      return _db.apply(this,arguments);
+    };
+  }
+
+  apply();
+  window.__TM149={ get on(){ return on; }, set:setOn, toggle, key:KEY, dprHooked:()=>dprHooked, realDpr:REAL_DPR, slow:BULLET_SLOW, hitboxShrink:HITBOX_SHRINK, mercy:MERCY, btn };
+})();
+
 window.__G={encounter:(id,lv)=>{ ENC={t:0.05,cfg:pickEnemy(owPool(),lv||1,id)}; },setEnc:v=>{ENC_ON=v;},get ENC(){return ENC},get encSteps(){return encSteps},setSteps:v=>{encSteps=v;encGrace=0;},DUNS,dunDone,leavesGot,BOSSES,ULT_LEAFY,TIERS,
   enterDun:i=>{ LEAFY.questGiven=true; enterDungeon(i); dialog=null; },solve:()=>{ const st=RS(); st.blocks=st.plates.map(p=>p.slice()); st.solved=true; RCACHE=null; },
   giveLeaves:n=>{ for(let i=0;i<8;i++){ leavesGot[i]=i<n; dunDone[i]=i<n; if(i<n&&!P.keys.includes('leaf'+i)) P.keys.push('leaf'+i); } stones=n; dun1Done=n>0; LEAFY.questGiven=true; },DR:()=>DR(),bossBattle:c=>startBattle(c,{boss:true}),areaNpcs:()=>areaNpcs(),gbGapCheck:n=>gbGapCheck(n),gbVolley:(k,p)=>gbVolley(k,p,[140,104,120,86]),startReveal:()=>startReveal(),get REV(){return REV},BIG_PAPER,FINAL_A,get bpBeaten(){return bpBeaten},get glubbbossBeaten(){return glubbbossBeaten},setGboss:v=>{glubbbossBeaten=v},get leafyToFactory(){return leafyToFactory},setLTF:v=>{leafyToFactory=v},get PEND_SAY(){return PEND_SAY},saveGame:()=>saveGame(),readSlot:i=>readSlot(i),get SLOT(){return SLOT},get FS(){return FS},get PLAYT(){return PLAYT},snapState:()=>snapState(),openFiles:()=>openFiles(),RARE_P,setRare:p=>{RARE_P_OVR=p},LEAFY,invGroups:()=>invGroups(),setArea:k=>setArea(k),goArea:(k,sd)=>goArea(k,sd),get curA(){return curA},AREAS,AREA_NPCS,get hasFrostDrawing(){return hasFrostDrawing},blocked:(x,y)=>blocked(x,y),TP_SEEN,TP_PADS,PUZ,AREA_NAMES,openTP:()=>openTP(),teleportTo:k=>teleportTo(k),get slide(){return D&&D.slide},dunWave:(p,l)=>dunWave(p,l),tryPush:(bx,by,dx,dy)=>{ D.push=1; tryPush([bx,by],dx,dy,0); },AREAS,get MW(){return MW},get cam(){return cam},get AREA_BANNER(){return AREA_BANNER},exitDun:()=>exitDungeon(),ulFight:()=>{ startBattle(ULT_LEAFY,null); },get ulCP(){return ulCP},giveMap:()=>{ hasGlubbbMap=true; if(!P.keys.includes('gmap')) P.keys.push('gmap'); },giveFrost:()=>{ hasFrostDrawing=true; if(!P.keys.includes('fdraw')) P.keys.push('fdraw'); },get CP(){return CP},setCPraw:c=>{CP=c;},DUN_CPS,SHOP_DEFS,CHARMS,GLUBBB_ITEMS,hasAllGlubbb:()=>hasAllGlubbb(),get CUR_SHOP(){return CUR_SHOP},respawnCP:()=>respawnCP(),die:()=>{ state='gameover'; T=0; },get WS(){return WS},unlockMC,mcUnlocked,get FIN(){return FIN},betrayal,get endLeaf(){return endLeaf},
   get hasGlubbbMap(){return hasGlubbbMap},GLUBBB,get MENU(){return MENU},SHOP,SHOPKEEP,FLOWER,ITEMS,testAttack:(id,atk)=>{ const cfg=id==='ultleafy'?ULT_LEAFY:id==='bigpaper'?BIG_PAPER:BOSSES[id]||MC_BOSS[id]||ENEMIES.find(e=>e.id===id); startBattle(cfg,null); startDodge(); B.atk=atk; B.box=B.target.slice(); return !!PATTERNS[atk]; },get D(){return D},get stones(){return stones},get dun1Done(){return dun1Done},ENT,enterRoom:(i,f)=>enterRoom(i,f),get endKind(){return endKind},get state(){return state},P,get B(){return B},get enemies(){return enemies},LEAFY,get dialog(){return dialog}};
 
-const GAME_BUILD='fd876e6bc24f1575';
+const GAME_BUILD='e0dd3696c4af7550';
 function updSaveAll(){ try{ if(typeof MCS!=='undefined'&&MCS&&typeof mcSave==='function') mcSave(); }catch(e){}
   try{ if(typeof saveGame==='function'&&typeof state==='string'&&state!=='mc'&&state!=='mcmenu') saveGame(); }catch(e){} }
 function updSafe(){ try{ const s=typeof state==='string'?state:''; return !s||s==='title'||s==='worlds'||s==='files'||s==='download'||s==='mcmenu'; }catch(e){ return true; } }
