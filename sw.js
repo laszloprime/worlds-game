@@ -1,7 +1,7 @@
 // WORLDS service worker (v149: reliable offline + Home Screen launch).
 // Online: network-first for the game page and version.json so the NEW UPDATE banner still works.
 // Offline / slow network: navigations (./, ./index.html, ?source=pwa, ?v=...) are served from the cached ./index.html.
-const CACHE='worlds-2dc9bf5fdb07d0ba';
+const CACHE='worlds-80f47f4c6d704e13';
 const PRECACHE=[
   './',
   './index.html',
